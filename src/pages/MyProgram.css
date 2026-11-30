@@ -1,0 +1,110 @@
+
+/* My Program Page */
+
+.my-program-panel {
+  width: 100%;
+  padding: 24px;
+  background: #ffffff;
+  border-radius: 12px;
+}
+
+.my-program-panel h2 {
+  margin: 10px 0 20px;
+  color: #1f2937;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+/* Table Container */
+
+.program-table-container {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+
+/* Program Table */
+
+.program-table {
+  width: 100%;
+  min-width: 550px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+/* Table Header */
+
+.program-table thead {
+  background-color: #f3f4f6;
+}
+
+.program-table th {
+  padding: 14px 18px;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.program-table th:first-child {
+  width: 30%;
+}
+
+/* Table Body */
+
+.program-table td {
+  padding: 13px 18px;
+  color: #374151;
+  font-size: 14px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.program-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.program-table tbody tr:hover {
+  background-color: #f9fafb;
+}
+
+.program-table td:first-child {
+  font-weight: 600;
+  color: #4b5563;
+}
+
+/* Status Badge */
+
+.program-status {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background-color: #dcfce7;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* College Name */
+
+.program-college {
+  white-space: nowrap;
+}
+
+/* Mobile Responsive */
+
+@media (max-width: 768px) {
+  .my-program-panel {
+    padding: 16px;
+  }
+
+  .my-program-panel h2 {
+    font-size: 20px;
+  }
+
+  .program-table th,
+  .program-table td {
+    padding: 11px 12px;
+    font-size: 13px;
+  }
+}

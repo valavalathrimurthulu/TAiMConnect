@@ -1,7 +1,8 @@
 
 import { useEffect, useState } from "react";
 
-const API_URL = "http://localhost:5000/api/auth/students";
+// Correct Backend API URL
+const API_URL = `${import.meta.env.VITE_API_URL}/students`;
 
 const initialFormData = {
   firstName: "",
@@ -20,6 +21,9 @@ const initialFormData = {
   score: "",
   internshipDuration: "",
   internshipDomain: "",
+  joiningDate: "",
+  batchName: "",
+  internshipStatus: "Upcoming",
   presentSkills: "",
   experienceType: "Fresher",
   experienceYears: "0",
@@ -27,6 +31,30 @@ const initialFormData = {
   jobDescription: "",
   careerGoalDescription: "",
 };
+
+const batchOptions = [
+  "October 2026",
+  "November 2026",
+  "December 2026",
+  "January 2027",
+  "February 2027",
+  "March 2027",
+  "April 2027",
+  "May 2027",
+  "June 2027",
+  "July 2027",
+  "August 2027",
+  "September 2027",
+  "October 2027",
+  "November 2027",
+  "December 2027",
+];
+
+function formatDateForInput(value) {
+  if (!value) return "";
+
+  return String(value).slice(0, 10);
+}
 
 function StudentsDetailsPage() {
   const [students, setStudents] = useState([]);
@@ -48,7 +76,7 @@ function StudentsDetailsPage() {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        throw new Error("Please login to view students details.");
+        throw new Error("Please login to view student details.");
       }
 
       const response = await fetch(API_URL, {
@@ -64,7 +92,6 @@ function StudentsDetailsPage() {
         throw new Error(data.message || "Failed to fetch students.");
       }
 
-      // Naga Chandu first, then remaining students by latest registration date
       const sortedStudents = [...(data.students || [])].sort((a, b) => {
         const nameA = `${a.firstName || ""} ${a.lastName || ""}`.toLowerCase();
         const nameB = `${b.firstName || ""} ${b.lastName || ""}`.toLowerCase();
@@ -141,9 +168,7 @@ function StudentsDetailsPage() {
       const isEditing = Boolean(editingStudentId);
 
       const response = await fetch(
-        isEditing
-          ? `${API_URL}/${editingStudentId}`
-          : API_URL,
+        isEditing ? `${API_URL}/${editingStudentId}` : API_URL,
         {
           method: isEditing ? "PUT" : "POST",
           headers: {
@@ -160,7 +185,6 @@ function StudentsDetailsPage() {
         throw new Error(data.message || "Failed to save student.");
       }
 
-      // Registration / Update success message
       if (isEditing) {
         setSuccess(data.message || "Student updated successfully.");
       } else if (data.welcomeEmailSent === true) {
@@ -176,7 +200,7 @@ function StudentsDetailsPage() {
         setSuccess(data.message || "Student added successfully.");
       }
 
-      setFormData(initialFormData);
+      setFormData({ ...initialFormData });
       setEditingStudentId(null);
       setShowForm(false);
 
@@ -194,9 +218,7 @@ function StudentsDetailsPage() {
       firstName: student.firstName || "",
       lastName: student.lastName || "",
       gender: student.gender || "",
-      dateOfBirth: student.dateOfBirth
-        ? new Date(student.dateOfBirth).toISOString().slice(0, 10)
-        : "",
+      dateOfBirth: formatDateForInput(student.dateOfBirth),
       phoneNumber: student.phoneNumber || "",
       email: student.email || "",
       location: student.location || "",
@@ -209,6 +231,9 @@ function StudentsDetailsPage() {
       score: student.score ?? "",
       internshipDuration: student.internshipDuration || "",
       internshipDomain: student.internshipDomain || "",
+      joiningDate: formatDateForInput(student.joiningDate),
+      batchName: student.batchName || "",
+      internshipStatus: student.internshipStatus || "Upcoming",
       presentSkills: Array.isArray(student.presentSkills)
         ? student.presentSkills.join(", ")
         : "",
@@ -276,13 +301,15 @@ function StudentsDetailsPage() {
     return (
       fullName.includes(search) ||
       (student.email || "").toLowerCase().includes(search) ||
-      (student.phoneNumber || "").includes(search)
+      (student.phoneNumber || "").includes(search) ||
+      (student.batchName || "").toLowerCase().includes(search) ||
+      (student.internshipDomain || "").toLowerCase().includes(search)
     );
   });
 
   // Open a fresh Add Student form
   const handleAddStudent = () => {
-    setFormData(initialFormData);
+    setFormData({ ...initialFormData });
     setEditingStudentId(null);
     setShowForm(true);
     setError("");
@@ -292,7 +319,7 @@ function StudentsDetailsPage() {
   // Close and reset form
   const handleCancel = () => {
     setShowForm(false);
-    setFormData(initialFormData);
+    setFormData({ ...initialFormData });
     setEditingStudentId(null);
     setError("");
   };
@@ -308,18 +335,13 @@ function StudentsDetailsPage() {
 
   return (
     <div style={{ padding: "24px" }}>
-      {/* Page Header */}
       <h2>Students Details</h2>
 
       <p>Total Records: {students.length}</p>
 
-      {/* Error Message */}
       {error && <p style={errorStyle}>{error}</p>}
-
-      {/* Success Message */}
       {success && <p style={successStyle}>{success}</p>}
 
-      {/* Add Student Button */}
       <button
         type="button"
         onClick={() => {
@@ -334,12 +356,9 @@ function StudentsDetailsPage() {
         {showForm ? "Close Form" : "+ Add Student"}
       </button>
 
-      {/* Add / Edit Student Form */}
       {showForm && (
         <form onSubmit={handleSubmit} style={formContainerStyle}>
-          <h3>
-            {editingStudentId ? "Edit Student" : "Add Student"}
-          </h3>
+          <h3>{editingStudentId ? "Edit Student" : "Add Student"}</h3>
 
           <div style={formGridStyle}>
             <FormField label="First Name" required>
@@ -534,6 +553,46 @@ function StudentsDetailsPage() {
               </select>
             </FormField>
 
+            <FormField label="Joining Date">
+              <input
+                type="date"
+                name="joiningDate"
+                value={formData.joiningDate}
+                onChange={handleChange}
+                style={inputStyle}
+              />
+            </FormField>
+
+            <FormField label="Batch">
+              <select
+                name="batchName"
+                value={formData.batchName}
+                onChange={handleChange}
+                style={inputStyle}
+              >
+                <option value="">Select Batch</option>
+                {batchOptions.map((batch) => (
+                  <option key={batch} value={batch}>
+                    {batch}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+
+            <FormField label="Internship Status">
+              <select
+                name="internshipStatus"
+                value={formData.internshipStatus}
+                onChange={handleChange}
+                style={inputStyle}
+              >
+                <option value="Upcoming">Upcoming</option>
+                <option value="Active">Active</option>
+                <option value="Completed">Completed</option>
+                <option value="On Hold">On Hold</option>
+              </select>
+            </FormField>
+
             <FormField label="Experience Type">
               <select
                 name="experienceType"
@@ -604,7 +663,6 @@ function StudentsDetailsPage() {
             </FormField>
           </div>
 
-          {/* Form Buttons */}
           <div style={{ marginTop: "20px" }}>
             <button
               type="submit"
@@ -637,7 +695,7 @@ function StudentsDetailsPage() {
       <div style={{ marginTop: "20px" }}>
         <input
           type="text"
-          placeholder="Search by name, email or phone number"
+          placeholder="Search by name, email, phone, batch or domain"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           style={searchInputStyle}
@@ -669,7 +727,9 @@ function StudentsDetailsPage() {
                 <th style={cellStyle}>Phone</th>
                 <th style={cellStyle}>Candidate Type</th>
                 <th style={cellStyle}>Branch</th>
-                <th style={cellStyle}>Location</th>
+                <th style={cellStyle}>Joining Date</th>
+                <th style={cellStyle}>Batch</th>
+                <th style={cellStyle}>Internship Status</th>
                 <th style={cellStyle}>Registered Date</th>
                 <th style={cellStyle}>Actions</th>
               </tr>
@@ -694,7 +754,19 @@ function StudentsDetailsPage() {
 
                   <td style={cellStyle}>{student.branch || "N/A"}</td>
 
-                  <td style={cellStyle}>{student.location || "N/A"}</td>
+                  <td style={cellStyle}>
+                    {student.joiningDate
+                      ? new Date(student.joiningDate).toLocaleDateString()
+                      : "N/A"}
+                  </td>
+
+                  <td style={cellStyle}>
+                    {student.batchName || "N/A"}
+                  </td>
+
+                  <td style={cellStyle}>
+                    {student.internshipStatus || "Upcoming"}
+                  </td>
 
                   <td style={cellStyle}>
                     {student.createdAt
@@ -702,7 +774,6 @@ function StudentsDetailsPage() {
                       : "N/A"}
                   </td>
 
-                  {/* Edit and Delete Buttons */}
                   <td style={cellStyle}>
                     <button
                       type="button"
