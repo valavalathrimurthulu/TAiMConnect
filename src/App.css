@@ -1,4 +1,40 @@
 
+/* =========================================
+   GLOBAL STYLES
+========================================= */
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #172a43;
+  background: #f7f9fc;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+/* =========================================
+   LOGIN PAGE
+========================================= */
+
 .login-page {
   min-height: 100vh;
   display: grid;
@@ -167,7 +203,8 @@
   font-weight: 650;
 }
 
-/* Login and Registration input fields */
+/* Login and Registration Inputs */
+
 .login-form input[type="text"],
 .login-form input[type="email"],
 .password-input-wrap input {
@@ -333,54 +370,10 @@
   font-size: 11px;
 }
 
-@media (max-width: 760px) {
-  .login-page {
-    grid-template-columns: 1fr;
-    min-height: 100svh;
-  }
+/* =========================================
+   DASHBOARD
+========================================= */
 
-  .login-showcase {
-    display: none;
-  }
-
-  .login-panel {
-    justify-content: flex-start;
-    padding: 40px 24px 24px;
-  }
-
-  .login-card {
-    padding: 30px 26px;
-  }
-
-  .mobile-brand {
-    display: inline-flex;
-  }
-
-  .login-card h2 {
-    font-size: 27px;
-  }
-
-  .legal-note {
-    margin-top: auto;
-    padding-top: 44px;
-  }
-}
-
-@media (max-width: 380px) {
-  .login-panel {
-    padding-inline: 14px;
-  }
-
-  .login-card {
-    padding: 26px 20px;
-  }
-
-  .mobile-brand {
-    margin-bottom: 32px;
-  }
-}
-
-/* Dashboard */
 .dashboard-shell {
   display: flex;
   min-height: 100vh;
@@ -390,6 +383,7 @@
 
 .sidebar {
   width: 260px;
+  flex-shrink: 0;
   background: #fff;
   border-right: 1px solid #e4ebf5;
   padding: 24px 18px 18px;
@@ -423,7 +417,8 @@
   font-weight: 800;
 }
 
-.brand-name, .brand-subtitle {
+.brand-name,
+.brand-subtitle {
   line-height: 1.2;
 }
 
@@ -536,6 +531,10 @@
   background: #fef2f2;
   color: #b91c1c;
 }
+
+/* =========================================
+   DASHBOARD MAIN AND TOPBAR
+========================================= */
 
 .dashboard-main {
   flex: 1;
@@ -667,6 +666,10 @@
   color: #64748b;
 }
 
+/* =========================================
+   DASHBOARD CONTENT
+========================================= */
+
 .dashboard-content {
   padding: 26px 24px 30px;
 }
@@ -773,6 +776,10 @@
   box-shadow: 0 12px 18px rgba(15, 23, 42, 0.22);
 }
 
+/* =========================================
+   CONTENT GRID AND CARDS
+========================================= */
+
 .content-grid {
   display: grid;
   grid-template-columns: 1.25fr 0.95fr;
@@ -828,6 +835,10 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* =========================================
+   PROGRAM CARD
+========================================= */
 
 .program-card {
   display: flex;
@@ -888,6 +899,10 @@
   gap: 8px;
 }
 
+/* =========================================
+   PROGRESS AND STATS
+========================================= */
+
 .progress-block {
   display: flex;
   flex-direction: column;
@@ -942,6 +957,10 @@
   color: #0f172a;
 }
 
+/* =========================================
+   BUTTONS
+========================================= */
+
 .primary-button,
 .table-action,
 .icon-button {
@@ -961,6 +980,10 @@
   color: #fff;
   font-weight: 700;
 }
+
+/* =========================================
+   CLASS AND MATERIAL LIST
+========================================= */
 
 .class-list,
 .materials-list {
@@ -1059,6 +1082,10 @@
   font-size: 0.76rem;
 }
 
+/* =========================================
+   TABLE
+========================================= */
+
 .table-wrap {
   overflow-x: auto;
   margin-top: 18px;
@@ -1096,6 +1123,10 @@ th {
   font-weight: 700;
 }
 
+/* =========================================
+   PAGE PANEL
+========================================= */
+
 .page-panel {
   min-height: 300px;
 }
@@ -1107,6 +1138,96 @@ th {
   gap: 12px;
   color: #475569;
 }
+
+/* =========================================
+   ASSIGNMENT MODAL
+========================================= */
+
+.assignment-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.assignment-modal {
+  width: 100%;
+  max-width: 550px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 24px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.15);
+}
+
+.assignment-modal .page-card-body {
+  margin-top: 20px;
+}
+
+.assignment-modal .page-card-body p {
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
+   RESPONSIVE: LOGIN PAGE
+========================================= */
+
+@media (max-width: 760px) {
+  .login-page {
+    grid-template-columns: 1fr;
+    min-height: 100svh;
+  }
+
+  .login-showcase {
+    display: none;
+  }
+
+  .login-panel {
+    justify-content: flex-start;
+    padding: 40px 24px 24px;
+  }
+
+  .login-card {
+    padding: 30px 26px;
+  }
+
+  .mobile-brand {
+    display: inline-flex;
+  }
+
+  .login-card h2 {
+    font-size: 27px;
+  }
+
+  .legal-note {
+    margin-top: auto;
+    padding-top: 44px;
+  }
+}
+
+@media (max-width: 380px) {
+  .login-panel {
+    padding-inline: 14px;
+  }
+
+  .login-card {
+    padding: 26px 20px;
+  }
+
+  .mobile-brand {
+    margin-bottom: 32px;
+  }
+}
+
+/* =========================================
+   RESPONSIVE: DASHBOARD
+========================================= */
 
 @media (max-width: 980px) {
   .dashboard-shell {
@@ -1173,5 +1294,14 @@ th {
   .program-header {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .assignment-modal-overlay {
+    padding: 12px;
+  }
+
+  .assignment-modal {
+    max-height: 90vh;
+    padding: 20px;
   }
 }

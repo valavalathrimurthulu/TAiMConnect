@@ -1,0 +1,40 @@
+
+.certificate-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+.certificate-card h3 {
+  color: #1f2937;
+  margin-bottom: 12px;
+}
+
+.certificate-card p {
+  color: #4b5563;
+  margin: 10px 0;
+}
+
+.certificate-earned {
+  color: #16a34a;
+}
+
+.certificate-progress {
+  color: #d97706;
+}
+
+.certificate-card button {
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 16px;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.certificate-card button:hover {
+  background: #1d4ed8;
+}

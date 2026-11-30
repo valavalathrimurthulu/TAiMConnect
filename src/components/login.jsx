@@ -1,19 +1,20 @@
 
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { saveCurrentUser } from '../data/auth';
 
 function Login() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
+
   const navigate = useNavigate();
 
   async function handleSubmit(event) {
     event.preventDefault();
 
-    console.log('LOGIN BUTTON CLICKED');
-
     const formData = new FormData(event.currentTarget);
+
     const email = formData.get('email')?.toString().trim().toLowerCase();
     const password = formData.get('password')?.toString();
 
@@ -27,7 +28,7 @@ function Login() {
       setMessage('Connecting to server...');
 
       const response = await fetch(
-        'http://localhost:5000/api/auth/login',
+        `${import.meta.env.VITE_API_URL}/auth/login`,
         {
           method: 'POST',
           headers: {
@@ -47,23 +48,36 @@ function Login() {
         return;
       }
 
-      if (!data.token) {
-        setMessage('Login failed: Authentication token not received.');
+      if (!data.token || !data.user) {
+        setMessage('Login failed: User details or token not received.');
         return;
       }
 
-      localStorage.setItem('token', data.token);
+      const role = data.user.role?.toLowerCase();
 
-      if (data.user) {
-        localStorage.setItem('user', JSON.stringify(data.user));
+      if (!['student', 'admin'].includes(role)) {
+        setMessage('Invalid user role. Please contact administrator.');
+        return;
       }
+
+      // Save user and token
+      saveCurrentUser(data.user, data.token);
 
       setMessage('Login successful! Opening dashboard...');
 
-      navigate('/dashboard', { replace: true });
+      // Role-based navigation
+      if (role === 'admin') {
+        navigate('/admin/dashboard', { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
+
     } catch (error) {
       console.error('Login error:', error);
-      setMessage('Unable to connect to server. Check whether backend is running.');
+
+      setMessage(
+        'Unable to connect to server. Check whether backend is running.'
+      );
     } finally {
       setLoading(false);
     }
@@ -81,7 +95,9 @@ function Login() {
 
         <div className="showcase-copy">
           <span className="eyebrow">A better way to work together</span>
+
           <h1>Good things happen when we connect.</h1>
+
           <p>
             Bring your team, ideas, and important work together in one place.
           </p>
@@ -103,6 +119,7 @@ function Login() {
           </div>
 
           <span className="eyebrow login-eyebrow">Welcome back</span>
+
           <h2 id="login-title">Sign in to your account</h2>
 
           <p className="login-intro">
@@ -111,6 +128,7 @@ function Login() {
 
           <form className="login-form" onSubmit={handleSubmit}>
             <label htmlFor="email">Email address</label>
+
             <input
               id="email"
               name="email"
@@ -122,6 +140,7 @@ function Login() {
 
             <div className="password-label-row">
               <label htmlFor="password">Password</label>
+
               <button
                 className="text-button"
                 type="button"
@@ -148,7 +167,9 @@ function Login() {
               <button
                 className="password-toggle"
                 type="button"
-                onClick={() => setPasswordVisible((visible) => !visible)}
+                onClick={() =>
+                  setPasswordVisible((visible) => !visible)
+                }
               >
                 {passwordVisible ? 'Hide' : 'Show'}
               </button>
@@ -156,7 +177,11 @@ function Login() {
 
             <div className="form-options">
               <label className="remember-option" htmlFor="remember">
-                <input id="remember" name="remember" type="checkbox" />
+                <input
+                  id="remember"
+                  name="remember"
+                  type="checkbox"
+                />
                 <span>Remember me</span>
               </label>
             </div>

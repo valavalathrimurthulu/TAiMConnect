@@ -31,7 +31,11 @@ const iconMap = {
   profile: UserRound,
 };
 
-export default function Sidebar({ mobileOpen, setMobileOpen }) {
+export default function Sidebar({
+  mobileOpen = false,
+  setMobileOpen = () => {},
+  items = sidebarItems,
+}) {
   const navigate = useNavigate();
 
   function handleLogout() {
@@ -43,7 +47,6 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
   return (
     <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
 
-      {/* Sidebar Header */}
       <div className="sidebar-header">
         <div className="brand-block" aria-label="TAiM Connect Logo">
           <span className="brand-mark">T</span>
@@ -64,9 +67,8 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
         </button>
       </div>
 
-      {/* Sidebar Navigation */}
       <nav className="sidebar-nav" aria-label="Sidebar navigation">
-        {sidebarItems.map((item) => {
+        {items.map((item) => {
           const Icon = iconMap[item.key];
 
           return (
@@ -86,7 +88,6 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
         })}
       </nav>
 
-      {/* Support Section */}
       <div className="support-card">
         <div className="support-icon">
           <CircleHelp size={18} />
@@ -101,7 +102,6 @@ export default function Sidebar({ mobileOpen, setMobileOpen }) {
         </div>
       </div>
 
-      {/* Logout Button */}
       <button
         type="button"
         className="logout-button"
