@@ -11,13 +11,20 @@ import {
   Award,
   UserRound,
   Users,
+  MessageCircle,
   CircleHelp,
   LogOut,
   X,
+  Contact,
+  FileCheck,
+  UserRoundCog,
 } from 'lucide-react';
 
 import { sidebarItems } from '../data/dashboardData';
-import { clearCurrentUser } from '../data/auth';
+import {
+  clearCurrentUser,
+  getCurrentUser
+} from '../data/auth';
 
 const iconMap = {
   dashboard: LayoutDashboard,
@@ -27,8 +34,12 @@ const iconMap = {
   assignments: FileText,
   projects: BriefcaseBusiness,
   certificates: Award,
+  messages: MessageCircle,
   students: Users,
   profile: UserRound,
+  mentors: UserRoundCog,
+  contact: Contact,
+  terms: FileCheck,
 };
 
 export default function Sidebar({
@@ -37,6 +48,18 @@ export default function Sidebar({
   items = sidebarItems,
 }) {
   const navigate = useNavigate();
+
+  const user = getCurrentUser();
+  const isAdmin = user?.role?.toLowerCase() === 'admin';
+
+  // Hide these menu items only for Admin
+  const hiddenAdminItems = ['mentors', 'contact', 'terms'];
+
+  const visibleItems = isAdmin
+    ? items.filter(
+        (item) => !hiddenAdminItems.includes(item.key)
+      )
+    : items;
 
   function handleLogout() {
     clearCurrentUser();
@@ -68,7 +91,7 @@ export default function Sidebar({
       </div>
 
       <nav className="sidebar-nav" aria-label="Sidebar navigation">
-        {items.map((item) => {
+        {visibleItems.map((item) => {
           const Icon = iconMap[item.key];
 
           return (

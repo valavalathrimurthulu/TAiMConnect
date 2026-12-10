@@ -1305,3 +1305,199 @@ th {
     padding: 20px;
   }
 }
+
+/* Contact Details Page */
+
+.contact-page {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding-bottom: 30px;
+}
+
+.contact-card {
+  width: 100%;
+  padding: 28px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.contact-profile {
+  margin-bottom: 28px;
+}
+
+.contact-profile .mentor-avatar {
+  margin: 0 auto 12px;
+}
+
+.contact-profile h2 {
+  margin-bottom: 6px;
+}
+
+.contact-info {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 25px 0;
+}
+
+.contact-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.contact-item svg {
+  color: #2563eb;
+}
+
+.contact-item p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.contact-item a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.contact-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.whatsapp-btn,
+.send-message-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 8px;
+  background: #16a34a;
+  color: white;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.message-card {
+  width: 100%;
+  max-width: 750px;
+  margin: 25px auto 0;
+  padding: 28px;
+  box-sizing: border-box;
+}
+
+.message-card h2 {
+  margin-bottom: 8px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.form-group label {
+  font-weight: 600;
+}
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  max-width: 100%;
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.form-group textarea {
+  resize: vertical;
+}
+
+.send-message-btn {
+  margin-top: 20px;
+  background: #2563eb;
+}
+
+@media (max-width: 768px) {
+  .contact-info {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-card,
+  .message-card {
+    padding: 18px;
+  }
+}
+/* Contact Form Layout */
+
+.contact-page .message-card {
+  width: 100%;
+  max-width: 750px;
+  margin: 30px auto;
+  padding: 32px;
+  height: auto;
+  box-sizing: border-box;
+}
+/* Contact Message Form Fix */
+
+.contact-page .message-card {
+  position: relative;
+  width: 100%;
+  max-width: 750px;
+  height: auto;
+  min-height: auto;
+  margin: 26px auto;
+  display: block;
+  overflow: visible;
+}
+
+.contact-page .message-card form {
+  position: static;
+  width: 100%;
+}
+
+.contact-page .send-message-btn {
+  position: static;
+  width: fit-content;
+  height: auto;
+  cursor: pointer;
+}
+
+.contact-page .message-status {
+  position: static;
+  display: block;
+  margin-top: 12px;
+}
+
+
+.terms-responsibility {
+  line-height: 1.7;
+}
+
+.terms-point-number {
+  display: inline-block;
+  min-width: 25px;
+  margin-right: 5px;
+  color: #2563eb;
+  font-weight: 700;
+}
+
+.terms-section-name {
+  min-width: 200px;
+  font-weight: 600;
+  color: #1e3a5f !important;
+}
