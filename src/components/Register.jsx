@@ -1,6 +1,8 @@
 
 import { useState } from "react";
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
 function Register() {
   const [formData, setFormData] = useState({
     name: "",
@@ -27,12 +29,22 @@ function Register() {
     setMessage("");
     setSuccess(false);
 
-    if (
-      !formData.name.trim() ||
-      !formData.email.trim() ||
-      !formData.password
-    ) {
+    const name = formData.name.trim();
+    const email = formData.email.trim().toLowerCase();
+    const password = formData.password;
+
+    if (!name || !email || !password) {
       setMessage("Please fill all fields.");
+      return;
+    }
+
+    if (name.length < 3) {
+      setMessage("Name must contain at least 3 characters.");
+      return;
+    }
+
+    if (password.length < 6) {
+      setMessage("Password must contain at least 6 characters.");
       return;
     }
 
@@ -40,16 +52,16 @@ function Register() {
       setLoading(true);
 
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/auth/register`,
+        `${API_URL}/auth/register`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            name: formData.name.trim(),
-            email: formData.email.trim().toLowerCase(),
-            password: formData.password
+            name,
+            email,
+            password
           })
         }
       );
@@ -113,7 +125,7 @@ function Register() {
 
       </section>
 
-      {/* Right Registration Panel */}
+      {/* Registration Panel */}
       <section className="login-panel">
 
         <a href="/login" className="mobile-brand">
@@ -180,6 +192,7 @@ function Register() {
                 onChange={handleChange}
                 placeholder="Create a password"
                 autoComplete="new-password"
+                minLength={6}
                 required
               />
             </div>

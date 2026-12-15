@@ -1,8 +1,8 @@
 
-const USER_KEY = 'user';
-const TOKEN_KEY = 'token';
+const USER_KEY = "user";
+const TOKEN_KEY = "token";
 
-// Get logged-in user from localStorage
+// Get logged-in user
 export function getCurrentUser() {
   const user = localStorage.getItem(USER_KEY);
 
@@ -13,7 +13,7 @@ export function getCurrentUser() {
   try {
     return JSON.parse(user);
   } catch (error) {
-    console.error('Unable to read logged-in user:', error);
+    console.error("Unable to read logged-in user:", error);
     clearCurrentUser();
     return null;
   }
@@ -24,10 +24,10 @@ export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
 
-// Save logged-in user and token
+// Save user and token after login
 export function saveCurrentUser(user, token) {
   if (!user || !token) {
-    throw new Error('User details and token are required');
+    throw new Error("User details and token are required");
   }
 
   localStorage.setItem(USER_KEY, JSON.stringify(user));

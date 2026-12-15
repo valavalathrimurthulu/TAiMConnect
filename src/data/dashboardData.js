@@ -1,13 +1,32 @@
+
 export const sidebarItems = [
   { label: 'Dashboard', path: '/dashboard', key: 'dashboard' },
   { label: 'My Program', path: '/dashboard/program', key: 'program' },
+  { label: 'Curriculum', path: '/dashboard/curriculum', key: 'curriculum' },
   { label: 'Live Classes', path: '/dashboard/live-classes', key: 'live-classes' },
   { label: 'Learning Materials', path: '/dashboard/materials', key: 'materials' },
   { label: 'Assignments', path: '/dashboard/assignments', key: 'assignments' },
   { label: 'Projects', path: '/dashboard/projects', key: 'projects' },
   { label: 'Certificates', path: '/dashboard/certificates', key: 'certificates' },
+  { label: 'Messages', path: '/dashboard/messages', key: 'messages' },
   { label: 'Students Details', path: '/dashboard/students', key: 'students' },
+  { label: 'Mentors', path: '/dashboard/mentors', key: 'mentors' },
+  { label: 'Contact Details', path: '/dashboard/contact', key: 'contact' },
+  { label: 'Terms & Conditions', path: '/dashboard/terms', key: 'terms' },
   { label: 'Profile', path: '/dashboard/profile', key: 'profile' },
+];
+
+// Admin Sidebar Items
+export const adminSidebarItems = [
+  { label: 'Dashboard', path: '/admin/dashboard', key: 'dashboard' },
+  { label: 'Students Details', path: '/admin/dashboard/students', key: 'students' },
+  { label: 'Curriculum Management', path: '/admin/dashboard/curriculum', key: 'curriculum' },
+  { label: 'Assignments', path: '/admin/dashboard/assignments', key: 'assignments' },
+  { label: 'Certificates', path: '/admin/dashboard/certificates', key: 'certificates' },
+  { label: 'Messages', path: '/admin/dashboard/messages', key: 'messages' },
+  { label: 'Mentor Management', path: '/admin/dashboard/mentors', key: 'mentors' },
+  { label: 'Contact Management', path: '/admin/dashboard/contact', key: 'contact' },
+  { label: 'Terms & Conditions Management', path: '/admin/dashboard/terms', key: 'terms' },
 ];
 
 export const program = {
