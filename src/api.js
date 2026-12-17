@@ -1,15 +1,14 @@
 
 import axios from "axios";
-import { getToken } from "./auth";
+import { getToken } from "./data/auth";
 
 const API = axios.create({
   baseURL: "https://taimconnect-backend.onrender.com/api",
   headers: {
-    "Content-Type": "application/json"
-  }
+    "Content-Type": "application/json",
+  },
 });
 
-// Automatically attach JWT token
 API.interceptors.request.use(
   (config) => {
     const token = getToken();
