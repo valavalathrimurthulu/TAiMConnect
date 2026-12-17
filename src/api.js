@@ -3,7 +3,7 @@ import axios from "axios";
 import { getToken } from "./auth";
 
 const API = axios.create({
-  baseURL: "http://localhost:5000/api",
+  baseURL: "https://taimconnect-backend.onrender.com/api",
   headers: {
     "Content-Type": "application/json"
   }
