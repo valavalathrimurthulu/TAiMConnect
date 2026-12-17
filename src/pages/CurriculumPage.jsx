@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   getAllCourses,
@@ -11,6 +11,36 @@ import {
   updateCurriculumStatus,
 } from "../services/curriculumService";
 
+// =====================================
+// API RESPONSE HELPERS
+// =====================================
+
+const getCourseList = (response) => {
+  const data = response?.data ?? response;
+
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.courses)) return data.courses;
+  if (Array.isArray(data?.items)) return data.items;
+
+  return [];
+};
+
+const getCurriculumObject = (response) => {
+  let data = response?.data ?? response;
+
+  if (data?.curriculum) data = data.curriculum;
+  else if (data?.item) data = data.item;
+
+  return data && typeof data === "object" ? data : null;
+};
+
+const getErrorMessage = (err, fallback) =>
+  err?.response?.data?.message || err?.message || fallback;
+
+// =====================================
+// MAIN COMPONENT
+// =====================================
+
 function CurriculumPage({ adminMode = false }) {
   const [courses, setCourses] = useState([]);
   const [selectedCourse, setSelectedCourse] = useState("");
@@ -20,7 +50,7 @@ function CurriculumPage({ adminMode = false }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  // Admin form state
+  // Admin forms
   const [activeForm, setActiveForm] = useState("");
 
   const [moduleName, setModuleName] = useState("");
@@ -39,11 +69,11 @@ function CurriculumPage({ adminMode = false }) {
   const [videoUrl, setVideoUrl] = useState("");
   const [lessonDuration, setLessonDuration] = useState("");
 
-  // Expand / Collapse
+  // Accordion
   const [expandedModules, setExpandedModules] = useState({});
   const [expandedTopics, setExpandedTopics] = useState({});
 
-  // Student progress (local browser storage)
+  // Student progress stored locally
   const [completedLessons, setCompletedLessons] = useState(() => {
     try {
       return JSON.parse(
@@ -54,8 +84,14 @@ function CurriculumPage({ adminMode = false }) {
     }
   });
 
+  // =====================================
+  // INITIAL LOAD
+  // =====================================
+
   useEffect(() => {
     loadCourses();
+    // Initial page load only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // =====================================
@@ -66,22 +102,26 @@ function CurriculumPage({ adminMode = false }) {
     try {
       setLoading(true);
       setError("");
+      setMessage("");
 
       const response = await getAllCourses();
-      const courseList = response.data || [];
+      const courseList = getCourseList(response);
 
       setCourses(courseList);
 
       if (courseList.length > 0) {
-        setSelectedCourse(courseList[0]._id);
-        await loadCurriculum(courseList[0]._id);
+        const firstCourseId = courseList[0]._id;
+
+        setSelectedCourse(firstCourseId);
+        await loadCurriculum(firstCourseId);
       } else {
+        setSelectedCourse("");
         setCurriculum(null);
       }
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to load courses."
-      );
+      setCourses([]);
+      setCurriculum(null);
+      setError(getErrorMessage(err, "Unable to load courses."));
     } finally {
       setLoading(false);
     }
@@ -92,7 +132,10 @@ function CurriculumPage({ adminMode = false }) {
   // =====================================
 
   const loadCurriculum = async (courseId) => {
-    if (!courseId) return;
+    if (!courseId) {
+      setCurriculum(null);
+      return;
+    }
 
     try {
       setLoading(true);
@@ -100,25 +143,30 @@ function CurriculumPage({ adminMode = false }) {
       setMessage("");
 
       const response = await getCurriculumByCourse(courseId);
-      const data = response.data || null;
+      const data = getCurriculumObject(response);
 
-      if (!adminMode && data?.status !== "Published") {
+      if (!data) {
+        setCurriculum(null);
+        if (adminMode) {
+          setMessage("No curriculum found. Create a new curriculum.");
+        }
+        return;
+      }
+
+      if (!adminMode && data.status !== "Published") {
         setCurriculum(null);
         setMessage("This curriculum is not published yet.");
         return;
       }
 
       setCurriculum(data);
-
-      // Reset selected module when course changes
       setSelectedModule("");
       setSelectedTopic("");
 
-      // Expand all modules and topics initially
       const moduleState = {};
       const topicState = {};
 
-      (data?.modules || []).forEach((module) => {
+      (data.modules || []).forEach((module) => {
         moduleState[module._id] = true;
 
         (module.topics || []).forEach((topic) => {
@@ -135,7 +183,7 @@ function CurriculumPage({ adminMode = false }) {
         setMessage("No curriculum found. Create a new curriculum.");
       } else {
         setError(
-          err.response?.data?.message || "Unable to load curriculum."
+          getErrorMessage(err, "Unable to load curriculum.")
         );
       }
     } finally {
@@ -155,8 +203,12 @@ function CurriculumPage({ adminMode = false }) {
     setActiveForm("");
     setSelectedModule("");
     setSelectedTopic("");
+    setMessage("");
+    setError("");
 
-    await loadCurriculum(courseId);
+    if (courseId) {
+      await loadCurriculum(courseId);
+    }
   };
 
   // =====================================
@@ -177,11 +229,10 @@ function CurriculumPage({ adminMode = false }) {
       await createCurriculum(selectedCourse);
 
       setMessage("Curriculum created successfully.");
-
       await loadCurriculum(selectedCourse);
     } catch (err) {
       setError(
-        err.response?.data?.message || "Unable to create curriculum."
+        getErrorMessage(err, "Unable to create curriculum.")
       );
     } finally {
       setLoading(false);
@@ -200,6 +251,11 @@ function CurriculumPage({ adminMode = false }) {
       return;
     }
 
+    if (!curriculum?._id) {
+      setError("Please create a curriculum first.");
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
@@ -208,21 +264,18 @@ function CurriculumPage({ adminMode = false }) {
       await addModule(curriculum._id, {
         moduleName: moduleName.trim(),
         level: moduleLevel,
-        description: moduleDescription,
+        description: moduleDescription.trim(),
       });
 
       setModuleName("");
       setModuleLevel("Beginner");
       setModuleDescription("");
-
       setActiveForm("");
-      setMessage("Module added successfully.");
 
+      setMessage("Module added successfully.");
       await loadCurriculum(selectedCourse);
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to add module."
-      );
+      setError(getErrorMessage(err, "Unable to add module."));
     } finally {
       setLoading(false);
     }
@@ -240,6 +293,8 @@ function CurriculumPage({ adminMode = false }) {
       return;
     }
 
+    if (!curriculum?._id) return;
+
     try {
       setLoading(true);
       setError("");
@@ -247,20 +302,17 @@ function CurriculumPage({ adminMode = false }) {
 
       await addTopic(curriculum._id, selectedModule, {
         topicName: topicName.trim(),
-        description: topicDescription,
+        description: topicDescription.trim(),
       });
 
       setTopicName("");
       setTopicDescription("");
-
       setActiveForm("");
-      setMessage("Topic added successfully.");
 
+      setMessage("Topic added successfully.");
       await loadCurriculum(selectedCourse);
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to add topic."
-      );
+      setError(getErrorMessage(err, "Unable to add topic."));
     } finally {
       setLoading(false);
     }
@@ -278,6 +330,8 @@ function CurriculumPage({ adminMode = false }) {
       return;
     }
 
+    if (!curriculum?._id) return;
+
     try {
       setLoading(true);
       setError("");
@@ -290,28 +344,26 @@ function CurriculumPage({ adminMode = false }) {
         {
           lessonTitle: lessonTitle.trim(),
           lessonType,
-          description: lessonDescription,
-          content: lessonContent,
-          videoUrl,
+          description: lessonDescription.trim(),
+          content: lessonContent.trim(),
+          videoUrl: videoUrl.trim(),
           duration: Number(lessonDuration) || 0,
           isPublished: true,
         }
       );
 
       setLessonTitle("");
+      setLessonType("Article");
       setLessonDescription("");
       setLessonContent("");
       setVideoUrl("");
       setLessonDuration("");
-
       setActiveForm("");
-      setMessage("Lesson added successfully.");
 
+      setMessage("Lesson added successfully.");
       await loadCurriculum(selectedCourse);
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to add lesson."
-      );
+      setError(getErrorMessage(err, "Unable to add lesson."));
     } finally {
       setLoading(false);
     }
@@ -323,6 +375,11 @@ function CurriculumPage({ adminMode = false }) {
 
   const handlePublish = async () => {
     if (!curriculum?._id) return;
+
+    if (curriculum.status === "Published") {
+      setMessage("This curriculum is already published.");
+      return;
+    }
 
     const confirmed = window.confirm(
       "Are you sure you want to publish this curriculum?"
@@ -338,19 +395,16 @@ function CurriculumPage({ adminMode = false }) {
       await updateCurriculumStatus(curriculum._id, "Published");
 
       setMessage("Curriculum published successfully.");
-
       await loadCurriculum(selectedCourse);
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to publish curriculum."
-      );
+      setError(getErrorMessage(err, "Unable to publish curriculum."));
     } finally {
       setLoading(false);
     }
   };
 
   // =====================================
-  // EXPAND / COLLAPSE
+  // ACCORDION
   // =====================================
 
   const toggleModule = (moduleId) => {
@@ -368,7 +422,7 @@ function CurriculumPage({ adminMode = false }) {
   };
 
   // =====================================
-  // SELECTED MODULE
+  // DERIVED DATA
   // =====================================
 
   const modules = curriculum?.modules || [];
@@ -381,9 +435,17 @@ function CurriculumPage({ adminMode = false }) {
     (course) => course._id === selectedCourse
   );
 
-  // =====================================
-  // CURRICULUM STATISTICS
-  // =====================================
+  const allLessons = useMemo(
+    () =>
+      modules.flatMap((module) =>
+        (module.topics || []).flatMap((topic) => topic.lessons || [])
+      ),
+    [modules]
+  );
+
+  const visibleLessons = adminMode
+    ? allLessons
+    : allLessons.filter((lesson) => lesson.isPublished !== false);
 
   const totalModules = modules.length;
 
@@ -392,15 +454,15 @@ function CurriculumPage({ adminMode = false }) {
     0
   );
 
-  const allLessons = modules.flatMap((module) =>
-    (module.topics || []).flatMap((topic) => topic.lessons || [])
-  );
-
-  const visibleLessons = adminMode
-    ? allLessons
-    : allLessons.filter((lesson) => lesson.isPublished !== false);
-
   const totalLessons = visibleLessons.length;
+
+  const completedCount = visibleLessons.filter((lesson) =>
+    completedLessons.includes(lesson._id)
+  ).length;
+
+  const progress = totalLessons
+    ? Math.round((completedCount / totalLessons) * 100)
+    : 0;
 
   // =====================================
   // STUDENT LESSON COMPLETION
@@ -419,20 +481,15 @@ function CurriculumPage({ adminMode = false }) {
     );
   };
 
-  const completedCount = visibleLessons.filter((lesson) =>
-    completedLessons.includes(lesson._id)
-  ).length;
-
-  const progress = totalLessons
-    ? Math.round((completedCount / totalLessons) * 100)
-    : 0;
-
   // =====================================
   // FORM HELPERS
   // =====================================
 
   const openForm = (formName) => {
-    setActiveForm((prev) => (prev === formName ? "" : formName));
+    setActiveForm((previous) =>
+      previous === formName ? "" : formName
+    );
+
     setError("");
     setMessage("");
   };
@@ -453,7 +510,6 @@ function CurriculumPage({ adminMode = false }) {
 
   return (
     <div style={styles.container}>
-
       {/* PAGE HEADER */}
 
       <div style={styles.pageHeader}>
@@ -487,11 +543,11 @@ function CurriculumPage({ adminMode = false }) {
         )}
       </div>
 
-      {/* ALERT MESSAGES */}
+      {/* ALERTS */}
 
       {message && (
         <div style={styles.success}>
-          <span>✓</span> {message}
+          ✓ {message}
           <button
             type="button"
             style={styles.closeAlert}
@@ -518,13 +574,14 @@ function CurriculumPage({ adminMode = false }) {
       {/* COURSE SELECTION */}
 
       <div style={styles.courseCard}>
-        <div>
+        <div style={styles.courseSelect}>
           <label style={styles.label}>SELECT COURSE</label>
 
           <select
             value={selectedCourse}
             onChange={handleCourseChange}
             style={styles.input}
+            disabled={loading}
           >
             <option value="">Select a course</option>
 
@@ -548,6 +605,8 @@ function CurriculumPage({ adminMode = false }) {
         )}
       </div>
 
+      {/* EMPTY COURSES */}
+
       {courses.length === 0 && !loading && (
         <div style={styles.emptyCard}>
           <span style={styles.emptyIcon}>📚</span>
@@ -556,19 +615,20 @@ function CurriculumPage({ adminMode = false }) {
         </div>
       )}
 
+      {/* LOADING */}
+
       {loading && (
         <div style={styles.loading}>
-          <div style={styles.loader}></div>
+          <div style={styles.loader} />
           Loading curriculum...
         </div>
       )}
 
-      {/* CURRICULUM CONTENT */}
+      {/* CURRICULUM */}
 
       {curriculum && !loading && (
         <>
-
-          {/* COURSE OVERVIEW */}
+          {/* OVERVIEW */}
 
           <div style={styles.overviewCard}>
             <div style={styles.overviewHeader}>
@@ -583,44 +643,28 @@ function CurriculumPage({ adminMode = false }) {
                     selectedCourseData?.name ||
                     "Course Curriculum"}
                 </h2>
+
+                {selectedCourseData?.description && (
+                  <p style={styles.courseDescription}>
+                    {selectedCourseData.description}
+                  </p>
+                )}
               </div>
 
               <div style={styles.courseIcon}>📘</div>
             </div>
 
             <div style={styles.statsGrid}>
-              <div style={styles.statBox}>
-                <span style={styles.statIcon}>📚</span>
-                <div>
-                  <h3>{totalModules}</h3>
-                  <p>Modules</p>
-                </div>
-              </div>
-
-              <div style={styles.statBox}>
-                <span style={styles.statIcon}>📖</span>
-                <div>
-                  <h3>{totalTopics}</h3>
-                  <p>Topics</p>
-                </div>
-              </div>
-
-              <div style={styles.statBox}>
-                <span style={styles.statIcon}>▶</span>
-                <div>
-                  <h3>{totalLessons}</h3>
-                  <p>Lessons</p>
-                </div>
-              </div>
+              <StatCard icon="📚" value={totalModules} label="Modules" />
+              <StatCard icon="📖" value={totalTopics} label="Topics" />
+              <StatCard icon="▶" value={totalLessons} label="Lessons" />
             </div>
 
             {!adminMode && (
               <div style={styles.progressSection}>
                 <div style={styles.progressHeader}>
                   <strong>Learning Progress</strong>
-                  <strong style={styles.progressValue}>
-                    {progress}%
-                  </strong>
+                  <strong style={styles.progressValue}>{progress}%</strong>
                 </div>
 
                 <div style={styles.progressTrack}>
@@ -644,61 +688,36 @@ function CurriculumPage({ adminMode = false }) {
           {adminMode && (
             <div style={styles.actionCard}>
               <div style={styles.actionHeader}>
-                <div>
-                  <h2 style={styles.sectionTitle}>
-                    Curriculum Actions
-                  </h2>
-                  <p style={styles.subtitle}>
-                    Build your course step by step.
-                  </p>
-                </div>
+                <h2 style={styles.sectionTitle}>Curriculum Actions</h2>
+                <p style={styles.subtitle}>
+                  Build your course step by step.
+                </p>
               </div>
 
               <div style={styles.actionGrid}>
-                <button
-                  type="button"
-                  style={{
-                    ...styles.actionButton,
-                    ...(activeForm === "module"
-                      ? styles.activeAction
-                      : {}),
-                  }}
+                <ActionButton
+                  icon="▤"
+                  title="Add Module"
+                  description="Create a learning section"
+                  active={activeForm === "module"}
                   onClick={() => openForm("module")}
-                >
-                  <span style={styles.actionIcon}>▤</span>
-                  <strong>Add Module</strong>
-                  <small>Create a learning section</small>
-                </button>
+                />
 
-                <button
-                  type="button"
-                  style={{
-                    ...styles.actionButton,
-                    ...(activeForm === "topic"
-                      ? styles.activeAction
-                      : {}),
-                  }}
+                <ActionButton
+                  icon="▣"
+                  title="Add Topic"
+                  description="Create a chapter"
+                  active={activeForm === "topic"}
                   onClick={() => openForm("topic")}
-                >
-                  <span style={styles.actionIcon}>▣</span>
-                  <strong>Add Topic</strong>
-                  <small>Create a chapter</small>
-                </button>
+                />
 
-                <button
-                  type="button"
-                  style={{
-                    ...styles.actionButton,
-                    ...(activeForm === "lesson"
-                      ? styles.activeAction
-                      : {}),
-                  }}
+                <ActionButton
+                  icon="▶"
+                  title="Add Lesson"
+                  description="Add learning content"
+                  active={activeForm === "lesson"}
                   onClick={() => openForm("lesson")}
-                >
-                  <span style={styles.actionIcon}>▶</span>
-                  <strong>Add Lesson</strong>
-                  <small>Add learning content</small>
-                </button>
+                />
 
                 <button
                   type="button"
@@ -722,26 +741,14 @@ function CurriculumPage({ adminMode = false }) {
 
           {adminMode && activeForm === "module" && (
             <div style={styles.formCard}>
-              <div style={styles.formHeader}>
-                <div>
-                  <h2 style={styles.sectionTitle}>Add New Module</h2>
-                  <p style={styles.subtitle}>
-                    Create a new section for your course.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  style={styles.closeButton}
-                  onClick={closeForm}
-                >
-                  ×
-                </button>
-              </div>
+              <FormHeader
+                title="Add New Module"
+                description="Create a new section for your course."
+                onClose={closeForm}
+              />
 
               <form onSubmit={handleAddModule}>
                 <label style={styles.label}>Module Name *</label>
-
                 <input
                   style={styles.input}
                   value={moduleName}
@@ -751,46 +758,31 @@ function CurriculumPage({ adminMode = false }) {
                 />
 
                 <label style={styles.label}>Module Level *</label>
-
                 <select
                   style={styles.input}
                   value={moduleLevel}
                   onChange={(e) => setModuleLevel(e.target.value)}
                 >
-                  <option>Beginner</option>
-                  <option>Intermediate</option>
-                  <option>Advanced</option>
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                  <option value="Expert">Expert</option>
                 </select>
 
                 <label style={styles.label}>Description</label>
-
                 <textarea
                   style={styles.textarea}
                   value={moduleDescription}
-                  onChange={(e) =>
-                    setModuleDescription(e.target.value)
-                  }
+                  onChange={(e) => setModuleDescription(e.target.value)}
                   placeholder="Enter module description..."
                   rows={4}
                 />
 
-                <div style={styles.formFooter}>
-                  <button
-                    type="button"
-                    style={styles.cancelButton}
-                    onClick={closeForm}
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    type="submit"
-                    style={styles.primaryButton}
-                    disabled={loading}
-                  >
-                    {loading ? "Saving..." : "Save Module"}
-                  </button>
-                </div>
+                <FormFooter
+                  loading={loading}
+                  submitText="Save Module"
+                  onCancel={closeForm}
+                />
               </form>
             </div>
           )}
@@ -799,26 +791,14 @@ function CurriculumPage({ adminMode = false }) {
 
           {adminMode && activeForm === "topic" && (
             <div style={styles.formCard}>
-              <div style={styles.formHeader}>
-                <div>
-                  <h2 style={styles.sectionTitle}>Add New Topic</h2>
-                  <p style={styles.subtitle}>
-                    Add a chapter inside an existing module.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  style={styles.closeButton}
-                  onClick={closeForm}
-                >
-                  ×
-                </button>
-              </div>
+              <FormHeader
+                title="Add New Topic"
+                description="Add a chapter inside an existing module."
+                onClose={closeForm}
+              />
 
               <form onSubmit={handleAddTopic}>
                 <label style={styles.label}>Select Module *</label>
-
                 <select
                   style={styles.input}
                   value={selectedModule}
@@ -835,7 +815,6 @@ function CurriculumPage({ adminMode = false }) {
                 </select>
 
                 <label style={styles.label}>Topic Name *</label>
-
                 <input
                   style={styles.input}
                   value={topicName}
@@ -845,34 +824,19 @@ function CurriculumPage({ adminMode = false }) {
                 />
 
                 <label style={styles.label}>Description</label>
-
                 <textarea
                   style={styles.textarea}
                   value={topicDescription}
-                  onChange={(e) =>
-                    setTopicDescription(e.target.value)
-                  }
+                  onChange={(e) => setTopicDescription(e.target.value)}
                   placeholder="Enter topic description..."
                   rows={4}
                 />
 
-                <div style={styles.formFooter}>
-                  <button
-                    type="button"
-                    style={styles.cancelButton}
-                    onClick={closeForm}
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    type="submit"
-                    style={styles.primaryButton}
-                    disabled={loading}
-                  >
-                    {loading ? "Saving..." : "Save Topic"}
-                  </button>
-                </div>
+                <FormFooter
+                  loading={loading}
+                  submitText="Save Topic"
+                  onCancel={closeForm}
+                />
               </form>
             </div>
           )}
@@ -881,26 +845,14 @@ function CurriculumPage({ adminMode = false }) {
 
           {adminMode && activeForm === "lesson" && (
             <div style={styles.formCard}>
-              <div style={styles.formHeader}>
-                <div>
-                  <h2 style={styles.sectionTitle}>Add New Lesson</h2>
-                  <p style={styles.subtitle}>
-                    Add videos, articles and practical learning content.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  style={styles.closeButton}
-                  onClick={closeForm}
-                >
-                  ×
-                </button>
-              </div>
+              <FormHeader
+                title="Add New Lesson"
+                description="Add videos, articles and practical learning content."
+                onClose={closeForm}
+              />
 
               <form onSubmit={handleAddLesson}>
                 <label style={styles.label}>Select Module *</label>
-
                 <select
                   style={styles.input}
                   value={selectedModule}
@@ -917,12 +869,12 @@ function CurriculumPage({ adminMode = false }) {
                 </select>
 
                 <label style={styles.label}>Select Topic *</label>
-
                 <select
                   style={styles.input}
                   value={selectedTopic}
                   onChange={(e) => setSelectedTopic(e.target.value)}
                   required
+                  disabled={!selectedModule}
                 >
                   <option value="">Select topic</option>
 
@@ -934,7 +886,6 @@ function CurriculumPage({ adminMode = false }) {
                 </select>
 
                 <label style={styles.label}>Lesson Title *</label>
-
                 <input
                   style={styles.input}
                   value={lessonTitle}
@@ -944,32 +895,27 @@ function CurriculumPage({ adminMode = false }) {
                 />
 
                 <label style={styles.label}>Lesson Type *</label>
-
                 <select
                   style={styles.input}
                   value={lessonType}
                   onChange={(e) => setLessonType(e.target.value)}
                 >
-                  <option>Video</option>
-                  <option>Article</option>
-                  <option>Practical</option>
-                  <option>Live Class</option>
+                  <option value="Video">Video</option>
+                  <option value="Article">Article</option>
+                  <option value="Practical">Practical</option>
+                  <option value="Live Class">Live Class</option>
                 </select>
 
                 <label style={styles.label}>Description</label>
-
                 <textarea
                   style={styles.textarea}
                   value={lessonDescription}
-                  onChange={(e) =>
-                    setLessonDescription(e.target.value)
-                  }
+                  onChange={(e) => setLessonDescription(e.target.value)}
                   placeholder="Short lesson description..."
                   rows={3}
                 />
 
                 <label style={styles.label}>Lesson Content</label>
-
                 <textarea
                   style={styles.textarea}
                   value={lessonContent}
@@ -979,7 +925,6 @@ function CurriculumPage({ adminMode = false }) {
                 />
 
                 <label style={styles.label}>Video URL</label>
-
                 <input
                   type="url"
                   style={styles.input}
@@ -988,51 +933,31 @@ function CurriculumPage({ adminMode = false }) {
                   placeholder="https://example.com/video"
                 />
 
-                <label style={styles.label}>
-                  Duration (minutes)
-                </label>
-
+                <label style={styles.label}>Duration (minutes)</label>
                 <input
                   type="number"
                   min="0"
                   style={styles.input}
                   value={lessonDuration}
-                  onChange={(e) =>
-                    setLessonDuration(e.target.value)
-                  }
+                  onChange={(e) => setLessonDuration(e.target.value)}
                   placeholder="Example: 30"
                 />
 
-                <div style={styles.formFooter}>
-                  <button
-                    type="button"
-                    style={styles.cancelButton}
-                    onClick={closeForm}
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    type="submit"
-                    style={styles.primaryButton}
-                    disabled={loading}
-                  >
-                    {loading ? "Saving..." : "Save Lesson"}
-                  </button>
-                </div>
+                <FormFooter
+                  loading={loading}
+                  submitText="Save Lesson"
+                  onCancel={closeForm}
+                />
               </form>
             </div>
           )}
 
-          {/* COURSE CURRICULUM */}
+          {/* CURRICULUM STRUCTURE */}
 
           <div style={styles.curriculumCard}>
             <div style={styles.curriculumHeader}>
               <div>
-                <h2 style={styles.sectionTitle}>
-                  Course Curriculum
-                </h2>
-
+                <h2 style={styles.sectionTitle}>Course Curriculum</h2>
                 <p style={styles.subtitle}>
                   Complete course learning structure.
                 </p>
@@ -1057,9 +982,6 @@ function CurriculumPage({ adminMode = false }) {
 
             {modules.map((module, index) => (
               <div key={module._id} style={styles.moduleCard}>
-
-                {/* MODULE HEADER */}
-
                 <button
                   type="button"
                   style={styles.moduleHeader}
@@ -1080,9 +1002,7 @@ function CurriculumPage({ adminMode = false }) {
                           {module.level || "Beginner"}
                         </span>
 
-                        <span>
-                          {(module.topics || []).length} Topics
-                        </span>
+                        <span>{(module.topics || []).length} Topics</span>
 
                         <span>
                           {(module.topics || []).reduce(
@@ -1106,14 +1026,16 @@ function CurriculumPage({ adminMode = false }) {
                   </p>
                 )}
 
-                {/* TOPICS */}
-
                 {expandedModules[module._id] !== false && (
                   <div style={styles.topicContainer}>
-                    {(module.topics || []).map(
-                      (topic, topicIndex) => (
-                        <div key={topic._id} style={styles.topicCard}>
+                    {(module.topics || []).map((topic, topicIndex) => {
+                      const topicLessons = (topic.lessons || []).filter(
+                        (lesson) =>
+                          adminMode || lesson.isPublished !== false
+                      );
 
+                      return (
+                        <div key={topic._id} style={styles.topicCard}>
                           <button
                             type="button"
                             style={styles.topicHeader}
@@ -1126,11 +1048,7 @@ function CurriculumPage({ adminMode = false }) {
                               </h4>
 
                               <span style={styles.topicMeta}>
-                                {(topic.lessons || []).filter(
-                                  (lesson) =>
-                                    adminMode ||
-                                    lesson.isPublished !== false
-                                ).length} Lessons
+                                {topicLessons.length} Lessons
                               </span>
                             </div>
 
@@ -1147,17 +1065,13 @@ function CurriculumPage({ adminMode = false }) {
                             </p>
                           )}
 
-                          {/* LESSONS */}
-
                           {expandedTopics[topic._id] !== false && (
                             <div style={styles.lessonList}>
-                              {(topic.lessons || [])
-                                .filter(
-                                  (lesson) =>
-                                    adminMode ||
-                                    lesson.isPublished !== false
-                                )
-                                .map((lesson, lessonIndex) => (
+                              {topicLessons.map((lesson, lessonIndex) => {
+                                const isCompleted =
+                                  completedLessons.includes(lesson._id);
+
+                                return (
                                   <div
                                     key={lesson._id}
                                     style={styles.lessonCard}
@@ -1167,17 +1081,15 @@ function CurriculumPage({ adminMode = false }) {
                                         {lessonIndex + 1}
                                       </span>
 
-                                      <div style={{ flex: 1 }}>
+                                      <div style={styles.lessonInfo}>
                                         <strong style={styles.lessonTitle}>
                                           {lesson.lessonTitle}
                                         </strong>
 
                                         <div style={styles.lessonMeta}>
-                                          <span>
-                                            {lesson.lessonType}
-                                          </span>
+                                          <span>{lesson.lessonType}</span>
 
-                                          {lesson.duration > 0 && (
+                                          {Number(lesson.duration) > 0 && (
                                             <span>
                                               {lesson.duration} min
                                             </span>
@@ -1189,19 +1101,14 @@ function CurriculumPage({ adminMode = false }) {
                                         <label style={styles.completeLabel}>
                                           <input
                                             type="checkbox"
-                                            checked={completedLessons.includes(
-                                              lesson._id
-                                            )}
+                                            checked={isCompleted}
                                             onChange={() =>
-                                              markLessonComplete(
-                                                lesson._id
-                                              )
+                                              markLessonComplete(lesson._id)
                                             }
                                           />
+
                                           <span>
-                                            {completedLessons.includes(
-                                              lesson._id
-                                            )
+                                            {isCompleted
                                               ? "Completed"
                                               : "Mark Done"}
                                           </span>
@@ -1232,19 +1139,26 @@ function CurriculumPage({ adminMode = false }) {
                                       </div>
                                     )}
                                   </div>
-                                ))}
+                                );
+                              })}
+
+                              {topicLessons.length === 0 && (
+                                <p style={styles.noLessons}>
+                                  No published lessons available.
+                                </p>
+                              )}
                             </div>
                           )}
                         </div>
-                      )
-                    )}
+                      );
+                    })}
                   </div>
                 )}
               </div>
             ))}
           </div>
 
-          {/* PUBLISH STATUS */}
+          {/* ADMIN STATUS */}
 
           {adminMode && (
             <div style={styles.bottomInfo}>
@@ -1271,6 +1185,87 @@ function CurriculumPage({ adminMode = false }) {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+// =====================================
+// REUSABLE COMPONENTS
+// =====================================
+
+function StatCard({ icon, value, label }) {
+  return (
+    <div style={styles.statBox}>
+      <span style={styles.statIcon}>{icon}</span>
+      <div>
+        <h3 style={styles.statValue}>{value}</h3>
+        <p style={styles.statLabel}>{label}</p>
+      </div>
+    </div>
+  );
+}
+
+function ActionButton({
+  icon,
+  title,
+  description,
+  active,
+  onClick,
+}) {
+  return (
+    <button
+      type="button"
+      style={{
+        ...styles.actionButton,
+        ...(active ? styles.activeAction : {}),
+      }}
+      onClick={onClick}
+    >
+      <span style={styles.actionIcon}>{icon}</span>
+      <strong>{title}</strong>
+      <small>{description}</small>
+    </button>
+  );
+}
+
+function FormHeader({ title, description, onClose }) {
+  return (
+    <div style={styles.formHeader}>
+      <div>
+        <h2 style={styles.sectionTitle}>{title}</h2>
+        <p style={styles.subtitle}>{description}</p>
+      </div>
+
+      <button
+        type="button"
+        style={styles.closeButton}
+        onClick={onClose}
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
+function FormFooter({ loading, submitText, onCancel }) {
+  return (
+    <div style={styles.formFooter}>
+      <button
+        type="button"
+        style={styles.cancelButton}
+        onClick={onCancel}
+        disabled={loading}
+      >
+        Cancel
+      </button>
+
+      <button
+        type="submit"
+        style={styles.primaryButton}
+        disabled={loading}
+      >
+        {loading ? "Saving..." : submitText}
+      </button>
     </div>
   );
 }
@@ -1381,6 +1376,10 @@ const styles = {
     gap: "16px",
   },
 
+  courseSelect: {
+    width: "min(100%, 450px)",
+  },
+
   label: {
     display: "block",
     color: "#475569",
@@ -1458,6 +1457,13 @@ const styles = {
     color: "#172554",
   },
 
+  courseDescription: {
+    fontSize: "13px",
+    color: "#64748b",
+    lineHeight: "1.6",
+    marginTop: "8px",
+  },
+
   courseIcon: {
     width: "48px",
     height: "48px",
@@ -1467,6 +1473,7 @@ const styles = {
     background: "#eff6ff",
     borderRadius: "12px",
     fontSize: "24px",
+    flexShrink: 0,
   },
 
   statsGrid: {
@@ -1489,11 +1496,17 @@ const styles = {
     fontSize: "23px",
   },
 
-  statBoxNumber: {
-    fontSize: "22px",
+  statValue: {
+    margin: 0,
+    fontSize: "21px",
+    color: "#172554",
   },
 
-  statBoxUnused: {},
+  statLabel: {
+    margin: "4px 0 0",
+    color: "#64748b",
+    fontSize: "12px",
+  },
 
   progressSection: {
     marginTop: "24px",
@@ -1555,7 +1568,7 @@ const styles = {
 
   actionGrid: {
     display: "grid",
-    gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+    gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
     gap: "12px",
   },
 
@@ -1825,6 +1838,11 @@ const styles = {
     fontWeight: "700",
   },
 
+  lessonInfo: {
+    flex: 1,
+    minWidth: "150px",
+  },
+
   lessonTitle: {
     fontSize: "13px",
     color: "#1e293b",
@@ -1873,6 +1891,12 @@ const styles = {
     lineHeight: "1.7",
     color: "#334155",
     whiteSpace: "pre-wrap",
+  },
+
+  noLessons: {
+    fontSize: "12px",
+    color: "#94a3b8",
+    padding: "10px 0",
   },
 
   bottomInfo: {
