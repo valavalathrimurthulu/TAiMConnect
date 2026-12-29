@@ -27,8 +27,10 @@ function Login() {
       setLoading(true);
       setMessage('Connecting to server...');
 
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/auth/login`,
+        `${apiUrl}/auth/login`,
         {
           method: 'POST',
           headers: {
@@ -199,8 +201,12 @@ function Login() {
             </p>
           </form>
 
+          {/* Student Registration Link */}
           <p className="signup-prompt">
-            New to TAiM Connect? Contact your workspace administrator.
+            New to TAiM Connect?{' '}
+            <Link to="/register" className="register-link">
+              Register Now
+            </Link>
           </p>
         </div>
 

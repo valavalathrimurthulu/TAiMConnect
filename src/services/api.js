@@ -18,11 +18,20 @@ API.interceptors.request.use(
             config.headers.Authorization = `Bearer ${token}`;
         }
 
+        // FormData requests: remove JSON Content-Type.
+        // Browser will automatically set multipart/form-data
+        // with the required boundary.
+        if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+            if (typeof config.headers.delete === 'function') {
+                config.headers.delete('Content-Type');
+            } else {
+                delete config.headers['Content-Type'];
+            }
+        }
+
         return config;
     },
-    (error) => {
-        return Promise.reject(error);
-    }
+    (error) => Promise.reject(error)
 );
 
 // Handle API responses and errors
@@ -40,20 +49,15 @@ API.interceptors.response.use(
 
 // Assignment APIs
 export const assignmentAPI = {
-    // Admin: Create assignment
     create: (data) => API.post('/assignments', data),
 
-    // Student: Get own assignments
     getMyAssignments: () => API.get('/assignments/my'),
 
-    // Student: Submit assignment
     submit: (assignmentId, data) =>
         API.put(`/assignments/${assignmentId}/submit`, data),
 
-    // Admin: Get all assignments
     getAll: () => API.get('/assignments'),
 
-    // Admin: Approve or reject assignment
     review: (assignmentId, data) =>
         API.put(`/assignments/${assignmentId}/review`, data),
 };
