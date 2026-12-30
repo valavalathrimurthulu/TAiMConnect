@@ -413,8 +413,8 @@ function Register() {
               <option value="">Select internship domain</option>
               <option value="Full Stack Python">Full Stack Python</option>
               <option value="Full Stack Java">Full Stack Java</option>
-              <option value="MERN Stack">MERN Stack</option>
-              <option value="MEAN Stack">MEAN Stack</option>
+              <option value="Full Stack MERN">Full Stack MERN</option>
+              <option value="Full Stack MEAN">Full Stack MEAN</option>
               
             </select>
 

@@ -55,10 +55,10 @@ function Letters() {
   const [loadingStudents, setLoadingStudents] = useState(true);
   const [loadingLetters, setLoadingLetters] = useState(false);
   const [actionLoading, setActionLoading] = useState("");
+  const [offerLetterSent, setOfferLetterSent] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  // Fetch students
   useEffect(() => {
     fetchStudents();
   }, []);
@@ -69,37 +69,38 @@ function Letters() {
       setError("");
 
       const response = await api.get("/students");
-
       const data = response.data?.students || response.data?.data || [];
 
       setStudents(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Students loading error:", err);
-      setError(
-        err.response?.data?.message || "Unable to load students."
-      );
+      setError(err.response?.data?.message || "Unable to load students.");
     } finally {
       setLoadingStudents(false);
     }
   }
 
-  // Fetch selected student's letters
   useEffect(() => {
     if (selectedStudent) {
       fetchStudentLetters(selectedStudent);
+
+      const student = students.find(
+        (item) => item._id === selectedStudent
+      );
+
+      setOfferLetterSent(Boolean(student?.offerLetter?.sent));
     } else {
       setLetters([]);
+      setOfferLetterSent(false);
     }
-  }, [selectedStudent]);
+  }, [selectedStudent, students]);
 
   async function fetchStudentLetters(studentId) {
     try {
       setLoadingLetters(true);
       setError("");
 
-      const response = await api.get(
-        `/students/${studentId}/letters`
-      );
+      const response = await api.get(`/students/${studentId}/letters`);
 
       const data =
         response.data?.letters ||
@@ -111,8 +112,7 @@ function Letters() {
       console.error("Letters loading error:", err);
       setLetters([]);
       setError(
-        err.response?.data?.message ||
-          "Unable to load student letters."
+        err.response?.data?.message || "Unable to load student letters."
       );
     } finally {
       setLoadingLetters(false);
@@ -125,10 +125,72 @@ function Letters() {
     );
   }
 
-  // Generate letter
+  // Release Internship Offer Letter: generate PDF and send email together.
+  async function handleReleaseOffer() {
+    if (!selectedStudent) {
+      setError("Please select a student first.");
+      return;
+    }
+
+    const student = students.find(
+      (item) => item._id === selectedStudent
+    );
+
+    if (
+      student?.registrationStatus &&
+      student.registrationStatus !== "Approved"
+    ) {
+      setError("Only approved students can receive an offer letter.");
+      return;
+    }
+
+    if (offerLetterSent || student?.offerLetter?.sent) {
+      setError("Internship Offer Letter has already been released.");
+      return;
+    }
+
+    try {
+      setActionLoading("release-offer");
+      setMessage("");
+      setError("");
+
+      const response = await api.post(
+        `/students/${selectedStudent}/send-offer-letter`
+      );
+
+      if (response.data?.success) {
+        setOfferLetterSent(true);
+
+        setMessage(
+          response.data?.message ||
+            "Internship Offer Letter generated and emailed successfully."
+        );
+      } else {
+        setError(
+          response.data?.message || "Unable to release offer letter."
+        );
+      }
+    } catch (err) {
+      console.error("Offer letter release error:", err);
+
+      setError(
+        err.response?.data?.message ||
+          "Unable to generate and send Internship Offer Letter."
+      );
+    } finally {
+      setActionLoading("");
+    }
+  }
+
+  // Generate other letters
   async function handleGenerate(document) {
     if (!selectedStudent) {
       setError("Please select a student first.");
+      return;
+    }
+
+    if (document.id === "OFFER") {
+      await handleReleaseOffer();
       return;
     }
 
@@ -150,18 +212,21 @@ function Letters() {
     } catch (err) {
       console.error("Letter generation error:", err);
       setError(
-        err.response?.data?.message ||
-          "Unable to generate letter."
+        err.response?.data?.message || "Unable to generate letter."
       );
     } finally {
       setActionLoading("");
     }
   }
 
-  // Send letter email
   async function handleSend(document) {
     if (!selectedStudent) {
       setError("Please select a student first.");
+      return;
+    }
+
+    if (document.id === "OFFER") {
+      await handleReleaseOffer();
       return;
     }
 
@@ -183,15 +248,13 @@ function Letters() {
     } catch (err) {
       console.error("Letter email error:", err);
       setError(
-        err.response?.data?.message ||
-          "Unable to send letter email."
+        err.response?.data?.message || "Unable to send letter email."
       );
     } finally {
       setActionLoading("");
     }
   }
 
-  // Download letter
   function handleDownload(letter) {
     if (!letter?.documentUrl) {
       setError("PDF is not available for download.");
@@ -208,11 +271,13 @@ function Letters() {
   const filteredDocuments =
     selectedDocument === "all"
       ? documents
-      : documents.filter(
-          (doc) => doc.id === selectedDocument
-        );
+      : documents.filter((doc) => doc.id === selectedDocument);
 
-  function getStatus(letter) {
+  function getStatus(letter, document) {
+    if (document.id === "OFFER") {
+      return offerLetterSent ? "Generated & Email Sent" : "Not Released";
+    }
+
     if (!letter) return "Not Generated";
 
     return letter.generated ? "Generated" : "Not Generated";
@@ -229,12 +294,9 @@ function Letters() {
         </div>
       </div>
 
-      {/* Student selection */}
       <div className="letters-toolbar">
         <div className="letters-field">
-          <label htmlFor="studentSelect">
-            Select Student
-          </label>
+          <label htmlFor="studentSelect">Select Student</label>
 
           <select
             id="studentSelect"
@@ -253,21 +315,15 @@ function Letters() {
             </option>
 
             {students.map((student) => (
-              <option
-                key={student._id}
-                value={student._id}
-              >
-                {student.firstName} {student.lastName} (
-                {student.email})
+              <option key={student._id} value={student._id}>
+                {student.firstName} {student.lastName} ({student.email})
               </option>
             ))}
           </select>
         </div>
 
         <div className="letters-field">
-          <label htmlFor="documentFilter">
-            Filter Document
-          </label>
+          <label htmlFor="documentFilter">Filter Document</label>
 
           <select
             id="documentFilter"
@@ -299,15 +355,24 @@ function Letters() {
         </p>
       )}
 
-      {/* Letter cards */}
       <div className="letters-grid">
         {filteredDocuments.map((document) => {
           const letter = getLetter(document.id);
-          const generated = Boolean(letter?.generated);
+
+          const generated =
+            document.id === "OFFER"
+              ? offerLetterSent
+              : Boolean(letter?.generated);
+
           const generating =
             actionLoading === `generate-${document.id}`;
+
           const sending =
             actionLoading === `send-${document.id}`;
+
+          const releasing =
+            document.id === "OFFER" &&
+            actionLoading === "release-offer";
 
           return (
             <div className="letter-card" key={document.id}>
@@ -322,7 +387,6 @@ function Letters() {
               </div>
 
               <h3>{document.title}</h3>
-
               <p>{document.description}</p>
 
               <div className="letter-card-status">
@@ -333,59 +397,78 @@ function Letters() {
                       : "status-pending"
                   }
                 >
-                  {getStatus(letter)}
+                  {getStatus(letter, document)}
                 </span>
               </div>
 
-              {letter?.emailStatus && (
-                <p>
-                  Email: {letter.emailStatus}
-                </p>
+              {document.id !== "OFFER" && letter?.emailStatus && (
+                <p>Email: {letter.emailStatus}</p>
               )}
 
-              <div className="letter-card-actions">
-                <button
-                  type="button"
-                  className="letter-generate-btn"
-                  onClick={() => handleGenerate(document)}
-                  disabled={
-                    !selectedStudent ||
-                    generating ||
-                    sending ||
-                    generated
-                  }
-                >
-                  {generating
-                    ? "Generating..."
-                    : generated
-                      ? "Generated"
-                      : "Generate Letter"}
-                </button>
-
-                <button
-                  type="button"
-                  className="letter-send-btn"
-                  onClick={() => handleSend(document)}
-                  disabled={
-                    !selectedStudent ||
-                    !generated ||
-                    sending ||
-                    generating
-                  }
-                >
-                  {sending ? "Sending..." : "Send Email"}
-                </button>
-
-                {generated && letter?.documentUrl && (
+              {document.id === "OFFER" ? (
+                <div className="letter-card-actions">
+                  <button
+                    type="button"
+                    className="letter-send-btn"
+                    onClick={handleReleaseOffer}
+                    disabled={
+                      !selectedStudent ||
+                      releasing ||
+                      offerLetterSent
+                    }
+                  >
+                    {releasing
+                      ? "Generating & Sending..."
+                      : offerLetterSent
+                        ? "Offer Letter Released"
+                        : "Release Internship Offer Letter"}
+                  </button>
+                </div>
+              ) : (
+                <div className="letter-card-actions">
                   <button
                     type="button"
                     className="letter-generate-btn"
-                    onClick={() => handleDownload(letter)}
+                    onClick={() => handleGenerate(document)}
+                    disabled={
+                      !selectedStudent ||
+                      generating ||
+                      sending ||
+                      generated
+                    }
                   >
-                    Download PDF
+                    {generating
+                      ? "Generating..."
+                      : generated
+                        ? "Generated"
+                        : "Generate Letter"}
                   </button>
-                )}
-              </div>
+
+                  <button
+                    type="button"
+                    className="letter-send-btn"
+                    onClick={() => handleSend(document)}
+                    disabled={
+                      !selectedStudent ||
+                      !generated ||
+                      sending ||
+                      generating
+                    }
+                  >
+                    {sending ? "Sending..." : "Send Email"}
+                  </button>
+
+                  {generated && letter?.documentUrl && (
+                    <button
+                      type="button"
+                      className="letter-generate-btn"
+                      onClick={() => handleDownload(letter)}
+                    >
+                      Download PDF
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           );
         })}
