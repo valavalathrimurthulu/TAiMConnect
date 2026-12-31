@@ -20,10 +20,12 @@ import ProjectsPage from './pages/ProjectsPage.jsx';
 import CertificatesPage from './pages/CertificatesPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import StudentChat from './pages/StudentChat.jsx';
+import MyLetters from './pages/student/MyLetters.jsx';
 
 // Admin Pages
 import StudentsDetailsPage from './pages/StudentsDetailsPage.jsx';
 import AdminMessages from './pages/AdminMessages.jsx';
+import Letters from './pages/admin/Letters.jsx';
 
 // Common Feature Pages
 import MentorsPage from './pages/MentorsPage.jsx';
@@ -45,10 +47,7 @@ function AppRoutes() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        {/* ========================= */}
         {/* STUDENT ROUTES */}
-        {/* ========================= */}
-
         <Route
           path="/dashboard"
           element={<StudentLayout />}
@@ -57,7 +56,6 @@ function AppRoutes() {
 
           <Route path="program" element={<MyProgram />} />
 
-          {/* Student Curriculum - Read Only */}
           <Route
             path="curriculum"
             element={<CurriculumPage adminMode={false} />}
@@ -73,11 +71,13 @@ function AppRoutes() {
 
           <Route path="certificates" element={<CertificatesPage />} />
 
+          {/* Student Letters */}
+          <Route path="letters" element={<MyLetters />} />
+
           <Route path="profile" element={<ProfilePage />} />
 
           <Route path="messages" element={<StudentChat />} />
 
-          {/* Student Additional Features */}
           <Route path="mentors" element={<MentorsPage />} />
 
           <Route path="contact" element={<ContactDetailsPage />} />
@@ -85,15 +85,11 @@ function AppRoutes() {
           <Route path="terms" element={<TermsConditionsPage />} />
         </Route>
 
-        {/* ========================= */}
         {/* ADMIN ROUTES */}
-        {/* ========================= */}
-
         <Route
           path="/admin/dashboard"
           element={<AdminLayout />}
         >
-          {/* Admin Dashboard */}
           <Route
             index
             element={
@@ -106,7 +102,6 @@ function AppRoutes() {
 
           <Route path="students" element={<StudentsDetailsPage />} />
 
-          {/* Admin Curriculum Management */}
           <Route
             path="curriculum"
             element={<CurriculumPage adminMode={true} />}
@@ -116,9 +111,11 @@ function AppRoutes() {
 
           <Route path="certificates" element={<CertificatesPage />} />
 
+          {/* Admin Letters */}
+          <Route path="letters" element={<Letters />} />
+
           <Route path="messages" element={<AdminMessages />} />
 
-          {/* Admin Additional Features */}
           <Route
             path="mentors"
             element={<MentorsPage adminMode={true} />}

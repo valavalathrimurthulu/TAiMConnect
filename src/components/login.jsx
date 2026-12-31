@@ -28,11 +28,18 @@ function Login() {
       setLoading(true);
       setMessage('Connecting to server...');
 
-      // Login API request using Axios
-      const response = await API.post('/auth/login', {
-        email,
-        password,
-      });
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+      const response = await fetch(
+        `${apiUrl}/auth/login`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ email, password }),
+        }
+      );
 
       const data = response.data;
 
@@ -191,8 +198,12 @@ function Login() {
             </p>
           </form>
 
+          {/* Student Registration Link */}
           <p className="signup-prompt">
-            New to TAiM Connect? Contact your workspace administrator.
+            New to TAiM Connect?{' '}
+            <Link to="/register" className="register-link">
+              Register Now
+            </Link>
           </p>
         </div>
 

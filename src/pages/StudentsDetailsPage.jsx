@@ -67,6 +67,9 @@ function StudentsDetailsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [rejectingStudent, setRejectingStudent] = useState(null);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [actionLoading, setActionLoading] = useState(false);
 
   // GET: Fetch all students
   const fetchStudents = async () => {
@@ -288,6 +291,97 @@ function StudentsDetailsPage() {
       await fetchStudents();
     } catch (err) {
       setError(err.message || "Something went wrong.");
+    }
+  };
+
+  // APPROVE: Approve a pending student registration
+  const handleApprove = async (studentId) => {
+    if (!window.confirm("Approve this student registration?")) return;
+
+    try {
+      setActionLoading(true);
+      setError("");
+      setSuccess("");
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("Please login again.");
+
+      const response = await fetch(`${API_URL}/${studentId}/approve-registration`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to approve registration.");
+
+      setSuccess(data.message || "Student registration approved successfully.");
+      await fetchStudents();
+    } catch (err) {
+      setError(err.message || "Unable to approve student.");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // REJECT: Save admin-provided rejection reason
+  const handleReject = async () => {
+    if (!rejectingStudent) return;
+    if (!rejectionReason.trim()) {
+      setError("Please enter a rejection reason.");
+      return;
+    }
+
+    try {
+      setActionLoading(true);
+      setError("");
+      setSuccess("");
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("Please login again.");
+
+      const response = await fetch(`${API_URL}/${rejectingStudent._id}/reject-registration`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ rejectionReason: rejectionReason.trim() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to reject registration.");
+
+      setSuccess(data.message || "Student registration rejected successfully.");
+      setRejectingStudent(null);
+      setRejectionReason("");
+      await fetchStudents();
+    } catch (err) {
+      setError(err.message || "Unable to reject student.");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // RELEASE OFFER: Generate the offer letter and email it to the student's registered email
+  const handleReleaseOffer = async (student) => {
+    if (!window.confirm(`Send the internship offer letter to ${student.email}?`)) return;
+
+    try {
+      setActionLoading(true);
+      setError("");
+      setSuccess("");
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("Please login again.");
+
+      const response = await fetch(`${API_URL}/${student._id}/send-offer-letter`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Failed to send offer letter.");
+
+      setSuccess(data.message || `Offer letter sent to ${student.email}.`);
+      await fetchStudents();
+    } catch (err) {
+      setError(err.message || "Unable to send offer letter.");
+    } finally {
+      setActionLoading(false);
     }
   };
 
@@ -691,6 +785,21 @@ function StudentsDetailsPage() {
         </form>
       )}
 
+      {rejectingStudent && (
+        <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "16px" }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="reject-title" style={{ width: "100%", maxWidth: "480px", backgroundColor: "#fff", borderRadius: "10px", padding: "22px", boxShadow: "0 10px 30px rgba(0,0,0,0.2)" }}>
+            <h3 id="reject-title">Reject Student Registration</h3>
+            <p>Enter the reason for rejecting {rejectingStudent.firstName || "this student"} {rejectingStudent.lastName || ""}.</p>
+            <label htmlFor="rejectionReason" style={{ display: "block", marginBottom: "8px", fontWeight: 600 }}>Rejection Reason *</label>
+            <textarea id="rejectionReason" value={rejectionReason} onChange={(e) => setRejectionReason(e.target.value)} rows={4} placeholder="Enter rejection reason..." style={{ ...inputStyle, resize: "vertical" }} />
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "16px" }}>
+              <button type="button" disabled={actionLoading} onClick={() => { setRejectingStudent(null); setRejectionReason(""); }} style={cancelButtonStyle}>Cancel</button>
+              <button type="button" disabled={actionLoading || !rejectionReason.trim()} onClick={handleReject} style={{ ...buttonStyle, backgroundColor: "#b91c1c", opacity: actionLoading || !rejectionReason.trim() ? 0.6 : 1 }}>{actionLoading ? "Rejecting..." : "Confirm Reject"}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Search */}
       <div style={{ marginTop: "20px" }}>
         <input
@@ -774,29 +883,30 @@ function StudentsDetailsPage() {
                       : "N/A"}
                   </td>
 
-                  <td style={cellStyle}>
-                    <button
-                      type="button"
-                      onClick={() => handleEdit(student)}
-                      style={{
-                        ...buttonStyle,
-                        backgroundColor: "#2563eb",
-                        marginRight: "8px",
-                      }}
-                    >
-                      Edit
-                    </button>
+                  <td style={{ ...cellStyle, minWidth: "330px" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                      <button type="button" onClick={() => handleEdit(student)} style={{ ...buttonStyle, backgroundColor: "#2563eb" }}>Edit</button>
+                      <button type="button" onClick={() => handleDelete(student._id)} style={{ ...buttonStyle, backgroundColor: "#dc2626" }}>Delete</button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(student._id)}
-                      style={{
-                        ...buttonStyle,
-                        backgroundColor: "#dc2626",
-                      }}
-                    >
-                      Delete
-                    </button>
+                      {student.registrationStatus === "Pending" && (
+                        <>
+                          <button type="button" disabled={actionLoading} onClick={() => handleApprove(student._id)} style={{ ...buttonStyle, backgroundColor: "#15803d", opacity: actionLoading ? 0.6 : 1 }}>Approve</button>
+                          <button type="button" disabled={actionLoading} onClick={() => { setRejectingStudent(student); setRejectionReason(""); setError(""); }} style={{ ...buttonStyle, backgroundColor: "#b91c1c", opacity: actionLoading ? 0.6 : 1 }}>Reject</button>
+                        </>
+                      )}
+
+                      {student.registrationStatus === "Approved" && (
+                        student.offerLetter?.sent ? (
+                          <button type="button" disabled style={{ ...buttonStyle, backgroundColor: "#15803d", cursor: "not-allowed" }}>Offer Sent</button>
+                        ) : (
+                          <button type="button" disabled={actionLoading} onClick={() => handleReleaseOffer(student)} style={{ ...buttonStyle, backgroundColor: "#0f766e", opacity: actionLoading ? 0.6 : 1 }}>Send Offer Letter</button>
+                        )
+                      )}
+
+                      {student.registrationStatus === "Rejected" && (
+                        <button type="button" onClick={() => window.alert(student.rejectionReason || "No rejection reason recorded.")} style={{ ...buttonStyle, backgroundColor: "#7f1d1d" }}>View Rejection Reason</button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
