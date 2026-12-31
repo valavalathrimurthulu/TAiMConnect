@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { saveCurrentUser } from '../data/auth';
+import API from '../api';
 
 function Login() {
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -40,18 +41,13 @@ function Login() {
         }
       );
 
-      const data = await response.json();
+      const data = response.data;
 
       console.log('LOGIN API STATUS:', response.status);
       console.log('LOGIN API RESPONSE:', data);
 
-      if (!response.ok) {
-        setMessage(data.message || 'Invalid email or password.');
-        return;
-      }
-
-      if (!data.token || !data.user) {
-        setMessage('Login failed: User details or token not received.');
+      if (!data.success || !data.token || !data.user) {
+        setMessage(data.message || 'Login failed. Please try again.');
         return;
       }
 
@@ -78,7 +74,8 @@ function Login() {
       console.error('Login error:', error);
 
       setMessage(
-        'Unable to connect to server. Check whether backend is running.'
+        error.response?.data?.message ||
+        'Unable to connect to server. Please try again.'
       );
     } finally {
       setLoading(false);
